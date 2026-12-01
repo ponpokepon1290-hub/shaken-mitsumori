@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>車検料金見積り</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 整備工場のカウンターで迷わず使える道具。落ち着いて、数字がはっきり読める
+   IDEA: 複写式の見積伝票と、フロントガラスの車検ステッカー（検査標章）
+   PICTURE: 右の伝票が入力に合わせて動き、総額を大きく出す。上に次回満了のステッカー
+   COLOUR/TYPE: 社色の紺と白、差し色は空色。BIZ UDPゴシック（帳票向けUD書体）、数字は等幅
+   LAYOUT: 紺の帯に見出しとタブ、左に入力・右に伝票。600px以下は縦に並べ、下に総額バー */
+:root{color-scheme:light dark;--navy:#13294d;--bg:#ffffff;--ink:#13223c;--mut:#56637b;--line:#d6dce7;--paper:#ffffff;--field:#f4f6fa;--acc:#0b62ad;--sky:#7cc8ff;--warn:#a8261a;--warnbg:#fdeeec;--okbg:#e9f4ff}
+@media(prefers-color-scheme:dark){:root{--bg:#0a1830;--ink:#e9eef8;--mut:#a3b3cf;--line:#25395d;--paper:#11264a;--field:#0d1f3f;--acc:#8ccfff;--warn:#ffa094;--warnbg:#3a1e27;--okbg:#13325c}.primary{background:var(--sky);color:#0a1830}}
+
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "BIZ UDPGothic","Hiragino Sans","Yu Gothic",sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.4vw,44px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}.narrow{max-width:860px}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+.top{background:var(--navy);color:#fff;padding-bottom:0}
+.co{margin:0;color:var(--sky);font-size:14px}
+h1{margin:4px 0 6px;font-size:clamp(28px,4vw,40px);line-height:1.1;text-wrap:balance}
+.lead{margin:0 0 18px;max-width:42em;color:#d7e3f5}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs a{color:#cfe0f7;text-decoration:none;padding:12px 18px;border-radius:10px 10px 0 0;font-weight:700;min-height:44px}
+.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
+.tabs a:focus-visible{outline:3px solid var(--sky);outline-offset:-3px}
+.notice{margin:0 0 18px;padding:12px 16px;border-radius:10px;background:var(--okbg);border:1px solid var(--line)}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,430px);gap:clamp(20px,3vw,40px);align-items:start}
+fieldset{border:0;margin:0 0 6px;padding:0}
+legend,.h{font-size:18px;font-weight:700;margin:22px 0 10px;padding:0}
+legend{margin-top:0}
+.cls{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.card{position:relative;display:flex;flex-direction:column;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;cursor:pointer;background:var(--paper);min-height:64px}
+.card input{position:absolute;opacity:0}
+.card .cn{font-weight:700}.card .cs{font-size:13px;color:var(--mut)}
+.card:has(input:checked){border-color:var(--acc);background:var(--okbg);box-shadow:inset 0 0 0 1px var(--acc)}
+.card:has(input:focus-visible){outline:3px solid var(--sky);outline-offset:2px}
+.seg{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.seg label{display:flex;gap:6px;align-items:center;padding:8px 12px;border:1px solid var(--line);border-radius:999px;min-height:44px;cursor:pointer}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px 16px}
+.fld{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:15px}
+.fld em{font-style:normal;font-weight:400;color:var(--mut);font-size:13px;margin-left:6px}
+.fld small,.sm{font-weight:400;font-size:13px;color:var(--mut);line-height:1.5}
+input,select,textarea{font:inherit;font-size:16px;font-weight:400;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px;width:100%}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--sky);outline-offset:1px}
+.in{display:flex;align-items:center;gap:6px}.in i{font-style:normal;color:var(--mut);font-weight:400;white-space:nowrap}
+.in input{text-align:right;font-variant-numeric:tabular-nums}
+.opts{display:grid;gap:6px}
+.chk{display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;min-height:44px;cursor:pointer;background:var(--paper)}
+.chk input{width:20px;height:20px;min-height:0;flex:none;accent-color:var(--acc)}
+.chk span{flex:1}.chk b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.optrow{display:grid;grid-template-columns:minmax(0,1fr) 150px auto;gap:8px;margin:8px 0;align-items:center}
+button{font:inherit;font-weight:700;min-height:44px;padding:10px 16px;border-radius:10px;cursor:pointer}
+.primary{background:var(--navy);color:#fff;border:0}
+
+
+.ghost{background:transparent;color:var(--acc);border:1px solid var(--line);margin-top:10px}
+.del{background:transparent;color:var(--warn);border:1px solid var(--line)}
+.slip{position:sticky;top:16px;background:var(--paper);border:1px solid var(--line);border-radius:4px 4px 14px 14px;padding:22px 22px 20px;box-shadow:0 10px 30px -18px rgba(10,24,48,.45)}
+.perf{height:10px;margin:-22px -22px 14px;background:radial-gradient(circle at 8px -2px,var(--bg) 6px,transparent 6.5px) 0 0/16px 10px repeat-x,var(--navy)}
+.sliphead{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;border-bottom:2px solid var(--ink);padding-bottom:12px}
+.sliphead p{margin:0}.st{font-size:22px;font-weight:700;letter-spacing:.06em}
+#sticker{flex:none;width:108px;height:108px}
+.slip h3{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;margin:16px 0 4px;padding-bottom:4px;border-bottom:1px dashed var(--line)}
+.slip h3 span{font-size:12px;color:var(--mut);font-weight:400}
+.slip table{width:100%;border-collapse:collapse}
+.slip th{text-align:left;font-weight:400;padding:6px 0;vertical-align:top}
+.slip th small{display:block;color:var(--mut);font-size:13px}
+.slip td{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;padding:6px 0 6px 12px;vertical-align:top}
+.slip tr.sub th,.slip tr.sub td{font-weight:700;border-top:1px solid var(--line)}
+.miss{color:var(--warn);font-size:13px}
+.total{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:14px -22px 0;padding:14px 22px;background:var(--navy);color:#fff}
+.total b{font-size:clamp(30px,4.2vw,40px);font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.1}
+.total span{font-weight:700}
+.notes{list-style:none;padding:0;margin:14px 0;display:grid;gap:6px}
+.notes li{font-size:13px;line-height:1.5;padding:8px 10px;border-radius:8px;background:var(--okbg)}
+.notes li.w{background:var(--warnbg);color:var(--warn)}
+.title2{font-size:clamp(26px,3vw,32px);margin:0 0 6px}
+.sync{margin:0 0 16px;font-size:14px;color:var(--mut)}
+.set{width:100%;border-collapse:collapse}.set th{text-align:left;font-weight:400;padding:6px 12px 6px 0}.set td{width:200px;padding:6px 0}
+.set tr+tr{border-top:1px solid var(--line)}
+h3.s{font-size:17px;margin:26px 0 8px}
+.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:22px;position:sticky;bottom:0;background:var(--bg);padding:10px 0}
+.actions .ghost{margin:0}
+.ref table{border-collapse:collapse;width:100%;margin:8px 0 6px;font-variant-numeric:tabular-nums}
+.ref th,.ref td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.ref th:first-child,.ref td:first-child{text-align:left;white-space:normal}
+.ref thead th{font-size:13px;color:var(--mut);font-weight:700}
+.ref h3{font-size:19px;margin:30px 0 4px}
+.ref dl{display:grid;grid-template-columns:11em minmax(0,1fr);gap:8px 16px}.ref dt{font-weight:700}.ref dd{margin:0}
+.ref a{color:var(--acc)}
+.bar{display:none}
+@media(max-width:900px){.calc{grid-template-columns:minmax(0,1fr)}.slip{position:static}
+ .bar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:5;align-items:center;gap:12px;padding:10px max(4vw,16px);background:var(--navy);color:#fff}
+ .bar b{flex:1;font-size:22px;font-variant-numeric:tabular-nums}.bar button{background:var(--sky);color:#0a1830;border:0}
+ body.calcview{padding-bottom:72px}}
+@media(max-width:600px){table{font-size:14px}.optrow{grid-template-columns:minmax(0,1fr) 120px}.optrow .del{grid-column:1/-1;justify-self:start}.ref dl{grid-template-columns:minmax(0,1fr)}.ref dd{margin-bottom:8px}.set td{width:150px}.slip{padding:18px 16px}.perf{margin:-18px -16px 14px}.total{margin:14px -16px 0;padding:14px 16px}}
+@media(prefers-reduced-motion:no-preference){.total b{transition:color .3s}.total b.flash{color:var(--sky)}}
+</style>
+</head>
+<body class="calcview">
+<header class="top band">
+ <div class="wrap">
+  <p class="co">有限会社ワイルドグース　社内確認用</p>
+  <h1>車検料金の見積り</h1>
+  <p class="lead">車の情報を入れると、法定費用と当社の料金を合わせた車検の総額が出ます。</p>
+ </div>
+ <nav class="tabs wrap" aria-label="画面の切り替え">
+  <a href="#mitsumori" data-v="mitsumori">見積り</a>
+  <a href="#ryokin" data-v="ryokin">料金表</a>
+  <a href="#konkyo" data-v="konkyo">法定費用の根拠</a>
+ </nav>
+</header>
+<main>
+<section id="v-mitsumori" class="view band">
+ <div class="wrap">
+  <p class="notice" id="provNotice" hidden>当社料金は今、<b>仮の金額</b>で計算しています。法定費用（税金・保険・手数料）は実際の金額です。</p>
+  <div class="calc">
+   <form id="f" class="inputs" autocomplete="off" novalidate>
+    <fieldset>
+     <legend>車種区分</legend>
+     <div class="cls" id="clsBox"></div>
+     <div class="seg" id="tokuSize" hidden role="radiogroup" aria-label="8ナンバーの大きさ">
+      <label><input type="radio" name="tsize" value="futsu" checked>普通（白・幅1.7m超など）</label>
+      <label><input type="radio" name="tsize" value="kogata">小型（5ナンバー相当）</label>
+     </div>
+    </fieldset>
+    <h2 class="h">車検証の情報</h2>
+    <div class="grid2">
+     <label class="fld" id="kgWrap"><span id="kgLabel">車両重量</span><span class="in"><input id="kg" inputmode="numeric" placeholder="例 1250"><i>kg</i></span><small id="kgHelp"></small></label>
+     <label class="fld" id="loadWrap" hidden><span>最大積載量</span><span class="in"><input id="load" inputmode="numeric" placeholder="例 2000"><i>kg</i></span><small>自賠責の区分（2t以下か2t超か）に使います</small></label>
+     <label class="fld"><span id="firstLabel">初度登録年月</span><input type="month" id="first"><small id="firstHelp"></small></label>
+     <label class="fld">車検を受ける日<input type="date" id="insp"><small>入庫・検査の予定日</small></label>
+     <label class="fld"><span>今の車検の満了日<em>任意</em></span><input type="date" id="exp"><small>入れると次の満了日と注意点が出ます</small></label>
+    </div>
+    <h2 class="h">税・保険・検査</h2>
+    <div class="grid2">
+     <label class="fld">重量税の区分<select id="taxmode"><option value="auto">年式から自動で判定</option><option value="eco">エコカー（本則税率）</option><option value="free">免税</option><option value="manual">金額を手入力</option></select><small id="ageNote"></small></label>
+     <label class="fld" id="taxmanWrap" hidden>重量税の金額<span class="in"><input id="taxman" inputmode="numeric"><i>円</i></span><small>国交省の照会サービスで出た金額など</small></label>
+     <label class="fld">自賠責の期間<select id="period"></select><small id="periodHelp"></small></label>
+     <label class="fld" id="jibaimanWrap" hidden>自賠責保険料<span class="in"><input id="jibaiman" inputmode="numeric"><i>円</i></span><small>8ナンバーは車種で料金が変わるため、保険会社の料金を入れてください</small></label>
+     <label class="fld">検査の受け方<select id="method"></select><small id="methodHelp"></small></label>
+    </div>
+    <h2 class="h">追加整備</h2>
+    <div id="opts" class="opts"></div>
+    <div id="extras"></div>
+    <button type="button" id="addExtra" class="ghost">＋ 部品・作業を追加</button>
+    <div class="grid2" style="margin-top:14px">
+     <label class="fld">値引き<span class="in"><input id="disc" inputmode="numeric" placeholder="0"><i>円</i></span></label>
+    </div>
+    <button type="button" id="reset" class="ghost">入力をはじめに戻す</button>
+   </form>
+   <aside class="slip" id="slip" aria-live="polite">
+    <div class="perf"></div>
+    <div class="sliphead">
+     <div><p class="st">車検料金（概算）</p><p class="sm" id="slipDate"></p><p class="sm" id="slipCar"></p></div>
+     <div id="sticker" aria-label="次回の車検満了"></div>
+    </div>
+    <h3>法定費用 <span>非課税・実費</span></h3>
+    <table id="tLegal"></table>
+    <h3>当社料金 <span>税込</span></h3>
+    <table id="tShop"></table>
+    <div class="total"><span>総額</span><b id="total">—</b></div>
+    <ul id="notes" class="notes"></ul>
+   </aside>
+  </div>
+ </div>
+</section>
+
+<section id="v-ryokin" class="view band" hidden>
+ <div class="wrap narrow">
+  <h2 class="title2">料金表</h2>
+  <p class="sync" id="sync"></p>
+  <h3 class="s">車検基本料（税込）</h3>
+  <p class="sm">24か月点検（貨物は12か月点検）・検査・書類作成など、車検で必ずかかる当社の料金です。乗用車は車両重量で区分します。</p>
+  <table class="set" id="baseTable"></table>
+  <h3 class="s">そのほか</h3>
+  <table class="set" id="miscTable"></table>
+  <h3 class="s">追加整備メニュー（税込）</h3>
+  <table class="set" id="optTable"></table>
+  <p class="sm" style="margin-top:20px">料金を変えるときは、このファイルの中の「料金データ」を書き換えます。</p>
+ </div>
+</section>
+
+<section id="v-konkyo" class="view band ref" hidden>
+ <div class="wrap narrow">
+  <h2 class="title2">法定費用の根拠</h2>
+  <p>見積りの法定費用は、下の表から計算しています。対象は<b>自家用</b>の車で、沖縄県と離島を除く地域の金額です。事業用（緑・黒ナンバー）、新規検査、構造変更は対象外です。確認日：2026年（令和8年）11月26日。</p>
+
+  <h3>自賠責保険料</h3>
+  <p class="sm">2026年（令和8年）11月1日以降に保険期間が始まる契約の金額。全車種平均で6.2%の値上げがありました。</p>
+  <div class="scroll"><table>
+   <thead><tr><th>車種</th><th>12か月</th><th>13か月</th><th>24か月</th><th>25か月</th></tr></thead>
+   <tbody>
+    <tr><td>軽自動車（乗用・貨物）</td><td>12,300</td><td>12,830</td><td>18,660</td><td>19,170</td></tr>
+    <tr><td>乗用車（3・5ナンバー）</td><td>12,250</td><td>12,770</td><td>18,560</td><td>19,070</td></tr>
+    <tr><td>小型貨物（4ナンバー）</td><td>13,710</td><td>14,350</td><td>21,430</td><td>22,060</td></tr>
+    <tr><td>普通貨物（積載2t以下）</td><td>17,930</td><td>18,910</td><td>29,750</td><td>30,710</td></tr>
+    <tr><td>普通貨物（積載2t超）</td><td>19,130</td><td>20,220</td><td>32,130</td><td>33,180</td></tr>
+    <tr><td>特種用途（8ナンバー）</td><td colspan="4" style="text-align:left">車種で違うため手入力</td></tr>
+   </tbody></table></div>
+
+  <h3>自動車重量税（継続車検・自家用）</h3>
+  <p class="sm">2026年（令和8年）5月1日〜2028年（令和10年）4月30日に受ける車検の税率。乗用車・軽・8ナンバーは2年分、貨物車は1年分を払います。</p>
+  <div class="scroll"><table>
+   <thead><tr><th>区分</th><th>エコカー<br>（本則）</th><th>13年未満</th><th>13年経過</th><th>18年経過</th></tr></thead>
+   <tbody>
+    <tr><td>軽自動車（1台・2年分）</td><td>5,000</td><td>6,600</td><td>8,200</td><td>8,800</td></tr>
+    <tr><td>乗用車（車両重量0.5tごと・1年）</td><td>2,500</td><td>4,100</td><td>5,700</td><td>6,300</td></tr>
+    <tr><td>貨物車・車両総重量2.5t以下（1tごと・1年）</td><td>2,500</td><td>3,300</td><td>4,100</td><td>4,400</td></tr>
+    <tr><td>貨物車・車両総重量2.5t超（1tごと・1年）</td><td>2,500</td><td>4,100</td><td>5,700</td><td>6,300</td></tr>
+    <tr><td>8ナンバー（車両総重量1tごと・1年、目安）</td><td>2,500</td><td>4,100</td><td>5,700</td><td>6,300</td></tr>
+   </tbody></table></div>
+  <p class="sm">重さの端数は1単位に切り上げます（例：車両重量1,250kgの乗用車は1.5t分、13年未満なら4,100円×3×2年＝24,600円）。</p>
+  <p><b>13年・18年経過の判定</b>：白ナンバーの車は、初度登録年月から12年10か月たった月の1日以降に受ける車検から13年経過の税率です（18年も同じ考え方）。軽は、初度検査の年から13年たった年の11月1日以降です。2025年（令和7年）4月から車検を満了日の2か月前から受けられるようになったのに合わせた扱いです。境目の前後3か月の車と8ナンバーは、国交省の照会サービスで必ず確かめてください。</p>
+
+  <h3>検査手数料（印紙代）</h3>
+  <p class="sm">2026年（令和8年）4月1日の改定後の金額。</p>
+  <div class="scroll"><table>
+   <thead><tr><th>受け方</th><th>普通</th><th>小型</th><th>軽</th></tr></thead>
+   <tbody>
+    <tr><td>指定工場・OSS（電子申請）</td><td>1,850</td><td>1,850</td><td>1,850</td></tr>
+    <tr><td>指定工場・窓口申請</td><td>2,100</td><td>2,100</td><td>2,100</td></tr>
+    <tr><td>持込検査</td><td>2,600</td><td>2,500</td><td>2,500</td></tr>
+   </tbody></table></div>
+
+  <h3>用語</h3>
+  <dl>
+   <dt>自動車重量税</dt><dd>車検のときに次の車検までの分をまとめて払う国の税金。車の重さと年数で決まります。</dd>
+   <dt>自賠責保険</dt><dd>すべての車に加入が義務付けられた強制保険。相手のケガや死亡だけを補償し、どの保険会社でも同じ料金です。</dd>
+   <dt>検査手数料（印紙代）</dt><dd>車検の検査と車検証の発行のために国や軽自動車検査協会に払う手数料。</dd>
+   <dt>指定工場</dt><dd>国の指定を受け、工場の中で車検の検査までできる整備工場（民間車検場）。合格の証明（保安基準適合証）を出すので、車を検査場に持って行かずに済みます。</dd>
+   <dt>持込検査</dt><dd>車を運輸支局や軽自動車検査協会の検査場に持ち込んで、そこで検査を受けるやり方。認証工場（分解整備ができる国の認証を受けた工場）やユーザー車検はこちらです。</dd>
+   <dt>OSS申請</dt><dd>ワンストップサービスの略。車検の手続きをオンラインでまとめて行う方法で、窓口より手数料が少し安くなります。</dd>
+   <dt>エコカー（本則税率）</dt><dd>今の燃費基準を満たす車に使われる、いちばん安い重量税の税率。13年・18年をすぎても上がりません。</dd>
+   <dt>初度登録年月</dt><dd>その車が初めてナンバーを取った年月。車検証に書いてあり、軽は「初度検査年月」と書かれています。</dd>
+   <dt>車両重量・車両総重量</dt><dd>車両重量は車そのものの重さ。車両総重量は、それに乗員（1人55kg）と最大積載量を足した重さです。乗用車は車両重量、貨物車と8ナンバーは車両総重量で重量税が決まります。</dd>
+  </dl>
+
+  <h3>出典・確認先</h3>
+  <ul>
+   <li><a href="https://www.giroj.or.jp/publication/cali_table.html">損害保険料率算出機構「自賠責保険基準料率表」</a></li>
+   <li><a href="https://www.mlit.go.jp/jidosha/jidosha_fr1_000076.html">国土交通省「自動車重量税額について」</a>（次回の重量税額を車台番号で調べる照会サービスの案内があります）</li>
+   <li><a href="https://www.mlit.go.jp/jidosha/content/001978160.pdf">国土交通省「検査手数料の改定（令和8年4月）」</a></li>
+  </ul>
+ </div>
+</section>
+</main>
+<!-- ===== 料金データ（当社料金はここを書き換える。金額は税込・半角数字） ===== -->
+<script id="prices" type="application/json">
+{
+ "configured": false,
+ "base": {
+  "kei": 33000,
+  "j10": 38500,
+  "j15": 44000,
+  "j20": 49500,
+  "j25": 55000,
+  "kk": 38500,
+  "fk": 44000,
+  "toku": 49500
+ },
+ "agency": 0,
+ "method": "madoguchi",
+ "options": [
+  {
+   "id": "o1",
+   "name": "エンジンオイル交換",
+   "price": 4400
+  },
+  {
+   "id": "o2",
+   "name": "オイルエレメント交換",
+   "price": 2200
+  },
+  {
+   "id": "o3",
+   "name": "ブレーキフルード交換",
+   "price": 5500
+  },
+  {
+   "id": "o4",
+   "name": "LLC（冷却水）交換",
+   "price": 6600
+  },
+  {
+   "id": "o5",
+   "name": "ワイパーゴム交換（左右）",
+   "price": 3300
+  },
+  {
+   "id": "o6",
+   "name": "下回りスチーム洗浄",
+   "price": 5500
+  },
+  {
+   "id": "o7",
+   "name": "引き取り・納車",
+   "price": 3300
+  }
+ ]
+}
+</script>
+<div class="bar" id="bar"><span>総額</span><b id="barTotal">—</b><button type="button" id="barBtn">内訳を見る</button></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const yen=n=>n.toLocaleString('ja-JP')+'円';
+const num=v=>{const n=parseInt(String(v??'').replace(/[^\d]/g,''),10);return Number.isFinite(n)?n:0};
+const numOrNull=v=>{const s=String(v??'').replace(/[^\d]/g,'');return s===''?null:parseInt(s,10)};
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseD=s=>{if(!s)return null;const p=s.split('-').map(Number);if(p.length!==3||!p[0]||!p[1]||!p[2])return null;return new Date(p[0],p[1]-1,p[2])};
+const wa=y=>y>=2019?(y===2019?'令和元':'令和'+(y-2018)):y>=1989?(y===1989?'平成元':'平成'+(y-1988)):'昭和'+(y-1925);
+const jdate=d=>`${d.getFullYear()}年（${wa(d.getFullYear())}年）${d.getMonth()+1}月${d.getDate()}日`;
+const jmonth=d=>`${d.getFullYear()}年（${wa(d.getFullYear())}年）${d.getMonth()+1}月`;
+const addM=(d,m)=>{const x=new Date(d.getFullYear(),d.getMonth()+m,1);const last=new Date(x.getFullYear(),x.getMonth()+1,0).getDate();x.setDate(Math.min(d.getDate(),last));return x};
+
+const CLS={
+ kei:{name:'軽自動車',sub:'黄ナンバー・乗用も貨物も',kind:'kei',years:2,periods:[24,25],size:'kei'},
+ kj:{name:'小型乗用',sub:'5ナンバー',kind:'jou',years:2,periods:[24,25],size:'kogata'},
+ fj:{name:'普通乗用',sub:'3ナンバー',kind:'jou',years:2,periods:[24,25],size:'futsu'},
+ kk:{name:'小型貨物',sub:'4ナンバー・車検は毎年',kind:'kam',years:1,periods:[12,13],size:'kogata'},
+ fk:{name:'普通貨物',sub:'1ナンバー・車検は毎年',kind:'kam',years:1,periods:[12,13],size:'futsu'},
+ toku:{name:'特種用途',sub:'8ナンバー・キャンピング車など',kind:'toku',years:2,periods:[24,25],size:null}
+};
+const JIBAI={kei:{12:12300,13:12830,24:18660,25:19170},jou:{12:12250,13:12770,24:18560,25:19070},kk:{12:13710,13:14350,24:21430,25:22060},fk2:{12:17930,13:18910,24:29750,25:30710},fk2o:{12:19130,13:20220,24:32130,25:33180}};
+const RATE={kei:[2500,3300,4100,4400],jou:[2500,4100,5700,6300],kamS:[2500,3300,4100,4400],kamL:[2500,4100,5700,6300],toku:[2500,4100,5700,6300]};
+const STL=['エコカー（本則税率）','13年未満','13年経過','18年経過'];
+const METHODS={oss:'指定工場・OSS（電子申請）',madoguchi:'指定工場・窓口申請',mochikomi:'持込検査（検査場へ持ち込む）'};
+const METHOD_HELP={oss:'当社で検査し、オンラインで手続きする場合',madoguchi:'当社で検査し、窓口で手続きする場合',mochikomi:'運輸支局や軽自動車検査協会の検査場で検査を受ける場合'};
+const BASE=[['kei','軽自動車'],['j10','乗用車　車両重量1.0t以下'],['j15','乗用車　1.0t超〜1.5t以下'],['j20','乗用車　1.5t超〜2.0t以下'],['j25','乗用車　2.0t超'],['kk','小型貨物（4ナンバー）'],['fk','普通貨物（1ナンバー）'],['toku','特種用途（8ナンバー）']];
+const DEFAULTS={configured:false,base:{kei:33000,j10:38500,j15:44000,j20:49500,j25:55000,kk:38500,fk:44000,toku:49500},agency:0,method:'madoguchi',options:[{id:'o1',name:'エンジンオイル交換',price:4400},{id:'o2',name:'オイルエレメント交換',price:2200},{id:'o3',name:'ブレーキフルード交換',price:5500},{id:'o4',name:'LLC（冷却水）交換',price:6600},{id:'o5',name:'ワイパーゴム交換（左右）',price:3300},{id:'o6',name:'下回りスチーム洗浄',price:5500},{id:'o7',name:'引き取り・納車',price:3300}]};
+const clone=o=>JSON.parse(JSON.stringify(o));
+
+function sanitize(d){
+ const o=clone(DEFAULTS);
+ if(!d||typeof d!=='object')return o;
+ o.configured=!!d.configured;
+ if(d.base&&typeof d.base==='object')for(const[k]of BASE){const v=d.base[k];if(typeof v==='number'&&v>=0&&v<1e7)o.base[k]=Math.round(v)}
+ if(typeof d.agency==='number'&&d.agency>=0&&d.agency<1e7)o.agency=Math.round(d.agency);
+ if(typeof d.method==='string'&&METHODS[d.method])o.method=d.method;
+ if(typeof d.updatedAt==='string')o.updatedAt=d.updatedAt.slice(0,40);
+ if(Array.isArray(d.options))o.options=d.options.slice(0,40).filter(x=>x&&typeof x==='object').map((x,i)=>({id:String(x.id||'o'+i).slice(0,24),name:String(x.name||'').slice(0,40),price:typeof x.price==='number'&&x.price>=0&&x.price<1e7?Math.round(x.price):0})).filter(x=>x.name.trim());
+ return o;
+}
+
+let S=clone(DEFAULTS);
+let methodTouched=false;
+
+/* ---------- 計算 ---------- */
+function cls(){return($('input[name=cls]:checked')||{}).value||'kei'}
+function tokuSize(){return($('input[name=tsize]:checked')||{}).value||'futsu'}
+function age(kind,first,insp){
+ if(!first||!insp)return null;
+ const p=first.split('-').map(Number);if(!p[0])return null;
+ const y=p[0],m=p[1]||1;let t13,t18;
+ if(kind==='kei'){t13=new Date(y+13,10,1);t18=new Date(y+18,10,1)}
+ else{t13=new Date(y,m-1+154,1);t18=new Date(y,m-1+214,1)}
+ const st=insp>=t18?3:insp>=t13?2:1;
+ const near=[t13,t18].some(t=>Math.abs(insp-t)<92*864e5);
+ return{st,t13,t18,near};
+}
+function wtax(kind,kg,idx,years){
+ if(kind==='kei')return{amt:RATE.kei[idx]*years,unit:''};
+ if(kind==='jou'){const u=Math.ceil(kg/500);return{amt:u*RATE.jou[idx]*years,unit:`車両重量${(u*0.5).toFixed(1)}t以下`}}
+ const u=Math.ceil(kg/1000);const r=kind==='toku'?RATE.toku:(kg<=2500?RATE.kamS:RATE.kamL);
+ return{amt:u*r[idx]*years,unit:`車両総重量${kind==='kam'&&kg<=2500&&u===3?'2.5':u}t以下`};
+}
+function baseKey(k,kg){if(k==='kei'||k==='kk'||k==='fk'||k==='toku')return k;if(kg==null)return null;return kg<=1000?'j10':kg<=1500?'j15':kg<=2000?'j20':'j25'}
+function inshi(method,size){if(method==='oss')return 1850;if(method==='madoguchi')return 2100;return size==='futsu'?2600:2500}
+
+function compute(){
+ const k=cls(),c=CLS[k];
+ const kg=numOrNull($('#kg').value),load=numOrNull($('#load').value);
+ const insp=parseD($('#insp').value),exp=parseD($('#exp').value),first=$('#first').value;
+ const size=c.kind==='toku'?tokuSize():c.size;
+ const legal=[],shop=[],notes=[],missing=[];
+ const needKg=c.kind!=='kei'&&kg==null;
+ if(needKg)missing.push(c.kind==='jou'?'車両重量':'車両総重量');
+ // 重量税
+ const mode=$('#taxmode').value;const ag=age(c.kind,first,insp);let wt=null,wdet='';
+ if(mode==='manual'){wt=numOrNull($('#taxman').value);wdet='手入力';if(wt==null)missing.push('重量税の金額')}
+ else if(mode==='free'){wt=0;wdet='免税'}
+ else if(!needKg){
+  let idx=null;
+  if(mode==='eco')idx=0;else if(ag)idx=ag.st;else missing.push(c.kind==='kei'?'初度検査年月':'初度登録年月');
+  if(idx!=null){const r=wtax(c.kind,kg,idx,c.years);wt=r.amt;wdet=[r.unit,STL[idx],c.years+'年分'].filter(Boolean).join('・')}
+ }
+ legal.push({n:'自動車重量税',d:wdet,a:wt});
+ // 自賠責
+ const p=+$('#period').value||c.periods[0];let jb=null;
+ if(c.kind==='toku'){jb=numOrNull($('#jibaiman').value);if(jb==null)missing.push('自賠責保険料（手入力）')}
+ else{const key=c.kind==='kei'?'kei':c.kind==='jou'?'jou':k==='kk'?'kk':(load==null?null:(load<=2000?'fk2':'fk2o'));if(!key)missing.push('最大積載量');else jb=JIBAI[key][p]}
+ legal.push({n:'自賠責保険',d:p+'か月',a:jb});
+ const method=$('#method').value;
+ legal.push({n:'検査手数料（印紙代）',d:METHODS[method].replace(/（.*）/,''),a:inshi(method,size)});
+ // 当社料金
+ const bk=baseKey(k,kg);
+ shop.push({n:'車検基本料',d:bk?BASE.find(b=>b[0]===bk)[1].replace(/　/g,' '):'',a:bk?S.base[bk]:null});
+ if(S.agency>0)shop.push({n:'検査代行手数料',d:'',a:S.agency});
+ const sel=new Set($$('#opts input:checked').map(x=>x.value));
+ for(const o of S.options)if(sel.has(o.id))shop.push({n:o.name,d:'',a:o.price});
+ $$('#extras .optrow').forEach(r=>{const n=r.querySelector('.xn').value.trim(),a=num(r.querySelector('.xp').value);if(n||a)shop.push({n:n||'その他',d:'',a})});
+ const disc=num($('#disc').value);if(disc>0)shop.push({n:'値引き',d:'',a:-disc});
+ // 注意点
+ if(insp){
+  if(insp<new Date(2026,10,1))notes.push({w:1,t:'受ける日が2026年（令和8年）11月1日より前です。自賠責の金額は11月1日以降に始まる契約のものなので、保険の始まる日が10月31日以前なら旧料金になります。'});
+  if(insp<new Date(2026,4,1)||insp>new Date(2028,3,30))notes.push({w:1,t:'重量税の税率は2026年（令和8年）5月1日〜2028年（令和10年）4月30日に受ける車検のものです。期間外は税額が変わることがあります。'});
+  if(insp<new Date(2026,3,1))notes.push({w:1,t:'検査手数料は2026年（令和8年）4月1日の改定後の金額です。'});
+ }
+ if(mode==='auto'&&ag){
+  if(ag.near)notes.push({w:1,t:'13年・18年の境目に近い車です。重量税は国交省の照会サービス（「法定費用の根拠」に案内）で確かめてください。'});
+  else if(ag.st>=2)notes.push({w:0,t:`${c.kind==='kei'?'初度検査':'初度登録'}から${ag.st===3?18:13}年を過ぎているため、重量税が上がっています。エコカー（本則税率）の車なら区分を変えてください。`});
+ }
+ if(c.kind==='toku'&&mode!=='manual')notes.push({w:1,t:'8ナンバーの重量税は目安です（車両総重量1tごとの税率で計算）。照会サービスで確かめてください。'});
+ let next=null;
+ if(exp&&insp){
+  if(insp>exp){notes.push({w:1,t:'車検が切れています。公道は走れないので、仮ナンバー（臨時運行許可）か積載車で入庫します。'});next=addM(insp,c.years*12);next.setDate(next.getDate()-1)}
+  else if(insp<addM(exp,-2)){notes.push({w:1,t:'満了日の2か月前より早いため、次の満了日は受ける日から数えます。今の車検の残りは消えます。'});next=addM(insp,c.years*12);next.setDate(next.getDate()-1)}
+  else next=addM(exp,c.years*12);
+ }
+ if(!S.configured)notes.push({w:0,t:'当社料金は仮の金額です。'});
+ const lsum=legal.reduce((s,x)=>s+(x.a||0),0),ssum=shop.reduce((s,x)=>s+(x.a||0),0);
+ const complete=legal.every(x=>x.a!=null)&&shop.every(x=>x.a!=null);
+ return{k,c,legal,shop,notes,missing,lsum,ssum,tax:Math.floor(Math.max(ssum,0)*10/110),total:complete?lsum+ssum:null,next,insp,ag,mode};
+}
+
+/* ---------- 表示 ---------- */
+const row=x=>`<tr><th>${esc(x.n)}${x.d?`<small>${esc(x.d)}</small>`:''}</th><td>${x.a==null?'<span class="miss">未入力</span>':esc(yen(x.a))}</td></tr>`;
+function sticker(next){
+ if(!next)return`<svg viewBox="0 0 108 108" width="108" height="108" role="img" aria-label="満了日を入れると次の満了が出ます"><circle cx="54" cy="54" r="50" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="2" stroke-dasharray="5 5"/><text x="54" y="50" text-anchor="middle" font-size="11" fill="currentColor" fill-opacity=".6">満了日を</text><text x="54" y="66" text-anchor="middle" font-size="11" fill="currentColor" fill-opacity=".6">入れると表示</text></svg>`;
+ const y=next.getFullYear(),m=next.getMonth()+1,r=wa(y).replace('令和','R');
+ return`<svg viewBox="0 0 108 108" width="108" height="108" role="img" aria-label="次回満了 ${esc(jmonth(next))}"><circle cx="54" cy="54" r="51" fill="#13294d"/><circle cx="54" cy="54" r="43" fill="#7cc8ff"/><circle cx="54" cy="54" r="43" fill="none" stroke="#fff" stroke-width="2"/><text x="54" y="35" text-anchor="middle" font-size="11" font-weight="700" fill="#13294d">次回満了</text><text x="54" y="72" text-anchor="middle" font-size="38" font-weight="700" fill="#13294d">${m}</text><text x="54" y="88" text-anchor="middle" font-size="11" font-weight="700" fill="#13294d">${esc(r)}年 ${y}</text></svg>`;
+}
+let lastTotal=null;
+function render(){
+ const r=compute();
+ $('#tLegal').innerHTML=r.legal.map(row).join('')+`<tr class="sub"><th>小計</th><td>${esc(yen(r.lsum))}</td></tr>`;
+ $('#tShop').innerHTML=r.shop.map(row).join('')+`<tr class="sub"><th>小計<small>うち消費税 ${esc(yen(r.tax))}</small></th><td>${esc(yen(r.ssum))}</td></tr>`;
+ const t=r.total==null?'—':yen(r.total);
+ $('#total').textContent=t;$('#barTotal').textContent=t;
+ if(r.total!==lastTotal&&r.total!=null){const b=$('#total');b.classList.add('flash');setTimeout(()=>b.classList.remove('flash'),350)}
+ lastTotal=r.total;
+ const notes=r.missing.length?[{w:1,t:'入力が足りません：'+r.missing.join('、')},...r.notes]:r.notes;
+ $('#notes').innerHTML=notes.map(n=>`<li class="${n.w?'w':''}">${esc(n.t)}</li>`).join('');
+ $('#sticker').innerHTML=sticker(r.next);
+ $('#slipDate').textContent=r.insp?'受ける日 '+jdate(r.insp):'';
+ $('#slipCar').textContent=r.c.name;
+ $('#provNotice').hidden=S.configured;
+ // 重量税の判定表示
+ const an=$('#ageNote');
+ if(r.ag&&r.mode==='auto')an.textContent=`判定：${STL[r.ag.st]}${r.ag.st<3?`（${jmonth(r.ag.st===1?r.ag.t13:r.ag.t18)}以降に受けると${r.ag.st===1?13:18}年経過）`:''}`;
+ else an.textContent='エコカーは今の燃費基準を満たす車。迷うときは照会サービスで確認';
+ return r;
+}
+function updateForm(){
+ const k=cls(),c=CLS[k];
+ $('#kgWrap').hidden=c.kind==='kei';
+ $('#kgLabel').textContent=c.kind==='jou'?'車両重量':'車両総重量';
+ $('#kgHelp').textContent=c.kind==='jou'?'車検証の「車両重量」。重量税と基本料の区分に使います':'車検証の「車両総重量」（車の重さ＋乗員＋最大積載量）。重量税に使います';
+ $('#loadWrap').hidden=k!=='fk';
+ $('#tokuSize').hidden=k!=='toku';
+ $('#jibaimanWrap').hidden=c.kind!=='toku';
+ $('#firstLabel').textContent=c.kind==='kei'?'初度検査年月':'初度登録年月';
+ $('#firstHelp').textContent=c.kind==='kei'?'車検証の「初度検査年月」。軽は年だけで13年・18年を判定します':'車検証の「初度登録年月」。重量税の13年・18年の判定に使います';
+ const ps=c.periods,cur=+$('#period').value;
+ if(!ps.includes(cur))$('#period').innerHTML=ps.map(p=>`<option value="${p}">${p}か月</option>`).join('');
+ $('#periodHelp').textContent=`ふだんは${ps[0]}か月。今の自賠責が車検の満了日より前に切れるときは${ps[1]}か月にします`;
+ $('#taxmanWrap').hidden=$('#taxmode').value!=='manual';
+ $('#methodHelp').textContent=METHOD_HELP[$('#method').value]||'';
+}
+function renderOpts(){
+ const sel=new Set($$('#opts input:checked').map(x=>x.value));
+ $('#opts').innerHTML=S.options.map(o=>`<label class="chk"><input type="checkbox" value="${esc(o.id)}"${sel.has(o.id)?' checked':''}><span>${esc(o.name)}</span><b>${esc(yen(o.price))}</b></label>`).join('')||'<p class="sm">「料金設定」で追加整備メニューを登録できます</p>';
+}
+function addExtra(name,price){
+ const d=document.createElement('div');d.className='optrow';
+ d.innerHTML='<input class="xn" placeholder="部品・作業名" aria-label="部品・作業名"><span class="in"><input class="xp" inputmode="numeric" placeholder="0" aria-label="金額（税込）"><i>円</i></span><button type="button" class="del">削除</button>';
+ d.querySelector('.xn').value=name||'';d.querySelector('.xp').value=price||'';
+ $('#extras').append(d);
+}
+function setDefaults(){
+ const t=new Date();
+ $$('input[name=cls]').forEach(x=>x.checked=x.value==='kei');
+ for(const id of['kg','load','taxman','jibaiman','disc'])$('#'+id).value='';
+ $('#first').value=`${t.getFullYear()-8}-04`;
+ $('#insp').value=ymd(t);
+ const e=new Date(t);e.setDate(e.getDate()+30);$('#exp').value=ymd(e);
+ $('#taxmode').value='auto';$('#period').innerHTML='';
+ $('#method').value=S.method;methodTouched=false;
+ $('#extras').innerHTML='';$$('#opts input').forEach(x=>x.checked=false);
+}
+
+/* ---------- 料金表（ファイル内の料金データを読む） ---------- */
+function renderTable(){
+ const tr=(l,v)=>`<tr><th>${esc(l)}</th><td style="text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap">${esc(v)}</td></tr>`;
+ $('#baseTable').innerHTML=BASE.map(([k,l])=>tr(l.replace(/　/g,' '),yen(S.base[k]))).join('');
+ $('#miscTable').innerHTML=tr('検査代行手数料',S.agency>0?yen(S.agency):'基本料に含む')+tr('いつもの検査の受け方',METHODS[S.method]);
+ $('#optTable').innerHTML=S.options.map(o=>tr(o.name,yen(o.price))).join('')||tr('メニューなし','');
+ const up=S.updatedAt&&!isNaN(new Date(S.updatedAt))?new Date(S.updatedAt):null;
+ $('#sync').textContent=(S.configured?'当社の料金です。':'まだ仮の料金です。')+(up?'最終更新 '+jdate(up):'');
+}
+function initData(){
+ try{const el=document.getElementById('prices');S=sanitize(JSON.parse(el.textContent));if(typeof S.updatedAt!=='string'){const raw=JSON.parse(el.textContent);if(typeof raw.updatedAt==='string')S.updatedAt=raw.updatedAt}}catch(e){S=clone(DEFAULTS)}
+}
+
+/* ---------- 画面切り替え ---------- */
+const VIEWS=['mitsumori','ryokin','konkyo'];
+function route(){
+ const h=location.hash.slice(1),v=VIEWS.includes(h)?h:'mitsumori';
+ for(const x of VIEWS)$('#v-'+x).hidden=x!==v;
+ $$('.tabs a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ document.body.classList.toggle('calcview',v==='mitsumori');
+ $('#bar').style.visibility=v==='mitsumori'?'visible':'hidden';
+}
+
+/* ---------- 初期化 ---------- */
+$('#clsBox').innerHTML=Object.entries(CLS).map(([k,c])=>`<label class="card"><input type="radio" name="cls" value="${k}"${k==='kei'?' checked':''}><span class="cn">${c.name}</span><span class="cs">${c.sub}</span></label>`).join('');
+const mopts=Object.entries(METHODS).map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
+$('#method').innerHTML=mopts;
+initData();setDefaults();renderOpts();updateForm();render();renderTable();route();
+
+$('#f').addEventListener('input',e=>{if(e.target.id==='method')methodTouched=true;updateForm();render()});
+$('#f').addEventListener('change',e=>{if(e.target.id==='method')methodTouched=true;updateForm();render()});
+$('#f').addEventListener('submit',e=>e.preventDefault());
+$('#addExtra').addEventListener('click',()=>{addExtra();render();const xs=$$('#extras .xn');xs[xs.length-1].focus()});
+$('#extras').addEventListener('click',e=>{const b=e.target.closest('.del');if(b){b.closest('.optrow').remove();render()}});
+$('#reset').addEventListener('click',()=>{setDefaults();updateForm();render()});
+$('#barBtn').addEventListener('click',()=>$('#slip').scrollIntoView({behavior:'smooth',block:'start'}));
+window.addEventListener('hashchange',route);
+}
+</script>
+</body>
+</html>
