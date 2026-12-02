@@ -17,6 +17,8 @@
 @media(prefers-color-scheme:dark){:root{--bg:#0a1830;--ink:#e9eef8;--mut:#a3b3cf;--line:#25395d;--paper:#11264a;--field:#0d1f3f;--acc:#8ccfff;--warn:#ffa094;--warnbg:#3a1e27;--okbg:#13325c}.primary{background:var(--sky);color:#0a1830}}
 
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+input[type=radio],input[type=checkbox]{width:20px;height:20px;min-height:0;padding:0;flex:none;accent-color:var(--acc)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "BIZ UDPGothic","Hiragino Sans","Yu Gothic",sans-serif;overflow-x:clip}
 .band{padding:clamp(20px,3.4vw,44px) max(4vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}.narrow{max-width:860px}
